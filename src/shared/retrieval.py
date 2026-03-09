@@ -29,6 +29,10 @@ def make_text_encoder(model: str) -> Embeddings:
             from langchain_cohere import CohereEmbeddings
 
             return CohereEmbeddings(model=model)  # type: ignore
+        case "huggingface":
+            from langchain_huggingface import HuggingFaceEmbeddings
+
+            return HuggingFaceEmbeddings(model_name=model)
         case _:
             raise ValueError(f"Unsupported embedding provider: {provider}")
 
@@ -92,6 +96,22 @@ def make_mongodb_retriever(
 
 
 @contextmanager
+def make_chroma_retriever(
+    configuration: BaseConfiguration, embedding_model: Embeddings
+) -> Generator[VectorStoreRetriever, None, None]:
+    """Configure this agent to connect to a local Chroma vector store."""
+    from langchain_chroma import Chroma
+
+    persist_directory = os.environ.get("CHROMA_PERSIST_DIR", "./chroma_db")
+    vstore = Chroma(
+        collection_name="langchain_index",
+        embedding_function=embedding_model,
+        persist_directory=persist_directory,
+    )
+    yield vstore.as_retriever(search_kwargs=configuration.search_kwargs)
+
+
+@contextmanager
 def make_retriever(
     config: RunnableConfig,
 ) -> Generator[VectorStoreRetriever, None, None]:
@@ -99,6 +119,10 @@ def make_retriever(
     configuration = BaseConfiguration.from_runnable_config(config)
     embedding_model = make_text_encoder(configuration.embedding_model)
     match configuration.retriever_provider:
+        case "chroma":
+            with make_chroma_retriever(configuration, embedding_model) as retriever:
+                yield retriever
+
         case "elastic" | "elastic-local":
             with make_elastic_retriever(configuration, embedding_model) as retriever:
                 yield retriever
@@ -114,6 +138,6 @@ def make_retriever(
         case _:
             raise ValueError(
                 "Unrecognized retriever_provider in configuration. "
-                f"Expected one of: {', '.join(BaseConfiguration.__annotations__['retriever_provider'].__args__)}\n"
+                f"Expected one of: chroma, elastic, elastic-local, pinecone, mongodb\n"
                 f"Got: {configuration.retriever_provider}"
             )

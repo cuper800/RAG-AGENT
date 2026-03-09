@@ -1,730 +1,362 @@
-# LangGraph RAG Research Agent Template
+# RAG Research Agent
 
-[![CI](https://github.com/langchain-ai/rag-research-agent-template/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/langchain-ai/rag-research-agent-template/actions/workflows/unit-tests.yml)
-[![Integration Tests](https://github.com/langchain-ai/rag-research-agent-template/actions/workflows/integration-tests.yml/badge.svg)](https://github.com/langchain-ai/rag-research-agent-template/actions/workflows/integration-tests.yml)
+[![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-1.0+-00324d.svg)](https://github.com/langchain-ai/langgraph)
+[![Gradio](https://img.shields.io/badge/Gradio-6.x-orange.svg)](https://gradio.app/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/cuper800/RAG-AGENT/pulls)
 
-[![Open in - LangGraph Studio](https://img.shields.io/badge/Open_in-LangGraph_Studio-00324d.svg?logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4NS4zMzMiIGhlaWdodD0iODUuMzMzIiB2ZXJzaW9uPSIxLjAiIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHBhdGggZD0iTTEzIDcuOGMtNi4zIDMuMS03LjEgNi4zLTYuOCAyNS43LjQgMjQuNi4zIDI0LjUgMjUuOSAyNC41QzU3LjUgNTggNTggNTcuNSA1OCAzMi4zIDU4IDcuMyA1Ni43IDYgMzIgNmMtMTIuOCAwLTE2LjEuMy0xOSAxLjhtMzcuNiAxNi42YzIuOCAyLjggMy40IDQuMiAzLjQgNy42cy0uNiA0LjgtMy40IDcuNkw0Ny4yIDQzSDE2LjhsLTMuNC0zLjRjLTQuOC00LjgtNC44LTEwLjQgMC0xNS4ybDMuNC0zLjRoMzAuNHoiLz48cGF0aCBkPSJNMTguOSAyNS42Yy0xLjEgMS4zLTEgMS43LjQgMi41LjkuNiAxLjcgMS44IDEuNyAyLjcgMCAxIC43IDIuOCAxLjYgNC4xIDEuNCAxLjkgMS40IDIuNS4zIDMuMi0xIC42LS42LjkgMS40LjkgMS41IDAgMi43LS41IDIuNy0xIDAtLjYgMS4xLS44IDIuNi0uNGwyLjYuNy0xLjgtMi45Yy01LjktOS4zLTkuNC0xMi4zLTExLjUtOS44TTM5IDI2YzAgMS4xLS45IDIuNS0yIDMuMi0yLjQgMS41LTIuNiAzLjQtLjUgNC4yLjguMyAyIDEuNyAyLjUgMy4xLjYgMS41IDEuNCAyLjMgMiAyIDEuNS0uOSAxLjItMy41LS40LTMuNS0yLjEgMC0yLjgtMi44LS44LTMuMyAxLjYtLjQgMS42LS41IDAtLjYtMS4xLS4xLTEuNS0uNi0xLjItMS42LjctMS43IDMuMy0yLjEgMy41LS41LjEuNS4yIDEuNi4zIDIuMiAwIC43LjkgMS40IDEuOSAxLjYgMi4xLjQgMi4zLTIuMy4yLTMuMi0uOC0uMy0yLTEuNy0yLjUtMy4xLTEuMS0zLTMtMy4zLTMtLjUiLz48L3N2Zz4=)](https://langgraph-studio.vercel.app/templates/open?githubUrl=https://github.com/langchain-ai/rag-research-agent-template)
+基於 LangGraph ReAct Agent 的智慧研究助手，整合本地向量知識庫（Chroma）、網路搜尋（DuckDuckGo）與大型語言模型（Qwen2.5-72B），具備自主決策能力，可自動選擇工具、推理並回答問題。全程使用免費開源方案，無需付費 API。
 
-This is a starter project to help you get started with developing a RAG research agent using [LangGraph](https://github.com/langchain-ai/langgraph) in [LangGraph Studio](https://github.com/langchain-ai/langgraph-studio).
+<p align="center">
+  <img src="static/studio_ui.png" width="600" alt="RAG Research Agent UI">
+</p>
 
-![Graph view in LangGraph studio UI](./static/studio_ui.png)
+## Table of Contents
 
-## What it does
+- [Overview](#overview)
+- [Features](#features)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Getting Started](#getting-started)
+- [Project Structure](#project-structure)
+- [Agent Tools](#agent-tools)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Testing](#testing)
+- [Contributing](#contributing)
+- [Roadmap](#roadmap)
+- [FAQ](#faq)
+- [License](#license)
+- [Acknowledgments](#acknowledgments)
 
-This project has three graphs:
+## Overview
 
-* an "index" graph (`src/index_graph/graph.py`)
-* a "retrieval" graph (`src/retrieval_graph/graph.py`)
-* a "researcher" subgraph (part of the retrieval graph) (`src/retrieval_graph/researcher_graph/graph.py`)
+本專案基於 [langchain-ai/rag-research-agent-template](https://github.com/langchain-ai/rag-research-agent-template) 進行改造，將原本依賴付費 API（OpenAI、Anthropic）的固定 RAG Pipeline 轉換為：
 
-The index graph takes in document objects indexes them.
+1. **完全免費方案**：使用 HuggingFace Inference API（Qwen2.5-72B-Instruct）+ 本地 Embedding（all-MiniLM-L6-v2）
+2. **真正的 ReAct Agent**：具備自主決策能力，可自動選擇工具、多輪推理、直到找到滿意答案
+3. **視覺化互動介面**：Gradio Web UI，即時顯示 Agent 思考過程與工具呼叫
+4. **本地向量資料庫**：Chroma 本地持久化，無需 Docker 或外部服務
 
-```json
-[{ "page_content": "LangGraph is a library for building stateful, multi-actor applications with LLMs, used to create agent and multi-agent workflows." }]
+## Features
+
+- **ReAct Agent 架構**：基於 LangGraph `create_react_agent`，自主決定搜尋策略與工具使用
+- **知識庫搜尋**：Chroma 向量資料庫 + HuggingFace Embedding，搜尋 LangChain/LangGraph 文件
+- **網路搜尋**：DuckDuckGo HTML 版本，穩定支援中英文搜尋
+- **網頁瀏覽**：直接讀取指定 URL 的頁面內容，提取深度資訊
+- **多語言支援**：Agent 以使用者問題的語言回應（中文/英文）
+- **即時思考過程**：右側面板顯示 Agent 的每一步推理、工具呼叫與結果
+- **完全免費**：無需 OpenAI、Anthropic 等付費 API Key
+
+## System Architecture
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      User Interface                         │
+│  ┌──────────────────────────┐ ┌──────────────────────────┐  │
+│  │     Gradio Chatbot       │ │   Agent Thinking Panel   │  │
+│  │   (對話介面, Markdown)    │ │  (工具呼叫 / 推理過程)    │  │
+│  └────────────┬─────────────┘ └──────────────────────────┘  │
+└───────────────┼─────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────┐
+│                    ReAct Agent (LangGraph)                   │
+│  ┌─────────────────────────────────────────────────────┐    │
+│  │  Qwen2.5-72B-Instruct (HuggingFace Inference API)  │    │
+│  │  Observe → Think → Act → Observe → ...              │    │
+│  └─────────────────────────────────────────────────────┘    │
+└───────────────┼─────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────┐
+│                       Tool Layer                            │
+│  ┌───────────────┐ ┌───────────────┐ ┌───────────────────┐  │
+│  │  Knowledge     │ │  Web Search   │ │  Browse Webpage   │  │
+│  │  Base Search   │ │  (DuckDuckGo  │ │  (requests +      │  │
+│  │  (Chroma +     │ │   HTML API)   │ │   BeautifulSoup)  │  │
+│  │  HF Embedding) │ │               │ │                   │  │
+│  └───────┬───────┘ └───────┬───────┘ └───────┬───────────┘  │
+└──────────┼─────────────────┼─────────────────┼──────────────┘
+           │                 │                 │
+           ▼                 ▼                 ▼
+┌──────────────────┐ ┌──────────────┐ ┌──────────────────┐
+│  Chroma DB       │ │  DuckDuckGo  │ │  Target Webpage  │
+│  (Local Persist) │ │  html.ddg.com│ │  (Any URL)       │
+└──────────────────┘ └──────────────┘ └──────────────────┘
 ```
 
-If an empty list is provided (default), a list of sample documents from `src/sample_docs.json` is indexed instead. Those sample documents are based on the conceptual guides for LangChain and LangGraph.
+## Technology Stack
 
-The retrieval graph manages a chat history and responds based on the fetched documents. Specifically, it:
-
-1. Takes a user **query** as input
-2. Analyzes the query and determines how to route it:
-- if the query is about "LangChain", it creates a research plan based on the user's query and passes the plan to the researcher subgraph
-- if the query is ambiguous, it asks for more information
-- if the query is general (unrelated to LangChain), it lets the user know
-3. If the query is about "LangChain", the researcher subgraph runs for each step in the research plan, until no more steps are left:
-- it first generates a list of queries based on the step
-- it then retrieves the relevant documents in parallel for all queries and return the documents to the retrieval graph
-4. Finally, the retrieval graph generates a response based on the retrieved documents and the conversation context
+| Component | Technologies |
+|-----------|-------------|
+| Agent Framework | LangGraph 1.0+, LangChain 1.2+, `create_react_agent` |
+| LLM | Qwen2.5-72B-Instruct (HuggingFace Inference API, free) |
+| Embeddings | sentence-transformers/all-MiniLM-L6-v2 (local) |
+| Vector DB | ChromaDB (local persistent storage) |
+| Web Search | DuckDuckGo HTML API (no JS required) |
+| Web Scraping | requests + BeautifulSoup4 |
+| UI Framework | Gradio 6.x |
+| Language | Python 3.11 |
 
 ## Getting Started
 
-Assuming you have already [installed LangGraph Studio](https://github.com/langchain-ai/langgraph-studio?tab=readme-ov-file#download), to set up:
+### Prerequisites
 
-1. Create a `.env` file.
+- Python 3.9+
+- [HuggingFace Account](https://huggingface.co/join)（免費，用於取得 API Token）
+- 無需 GPU（LLM 使用雲端 Inference API）
+- 無需 Docker
+
+### Installation
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/cuper800/RAG-AGENT.git
+cd RAG-AGENT
+```
+
+2. Create and activate a conda environment:
+
+```bash
+conda create -n rag-research-agent python=3.11 -y
+conda activate rag-research-agent
+```
+
+3. Install dependencies:
+
+```bash
+pip install -e ".[dev]"
+pip install gradio langchain-huggingface langchain-chroma chromadb
+pip install duckduckgo-search requests beautifulsoup4
+```
+
+4. Configure environment variables:
 
 ```bash
 cp .env.example .env
 ```
 
-2. Select your retriever & index, and save the access instructions to your `.env` file.
+Edit `.env` and add your HuggingFace API Token:
 
-<!--
-Setup instruction auto-generated by `langgraph template lock`. DO NOT EDIT MANUALLY.
--->
-
-### Setup Retriever
-
-The defaults values for `retriever_provider` are shown below:
-
-```yaml
-retriever_provider: elastic-local
+```dotenv
+HUGGINGFACEHUB_API_TOKEN=hf_your_token_here
+CHROMA_PERSIST_DIR=./chroma_db
 ```
 
-Follow the instructions below to get set up, or pick one of the additional options.
-
-#### Elasticsearch
-
-Elasticsearch (as provided by Elastic) is an open source distributed search and analytics engine, scalable data store and vector database optimized for speed and relevance on production-scale workloads.
-
-##### Setup Elasticsearch
-Elasticsearch can be configured as the knowledge base provider for a retrieval agent by being deployed on Elastic Cloud (either as a hosted deployment or serverless project) or on your local environment.
-
-**Elasticsearch Serverless**
-
-1. Signup for a free 14 day trial with [Elasticsearch Serverless](https://cloud.elastic.co/registration?onboarding_token=search&cta=cloud-registration&tech=trial&plcmt=article%20content&pg=langchain).
-2. Get the Elasticsearch URL, found on home under "Copy your connection details".
-3. Create an API key found on home under "API Key".
-4. Copy the URL and API key to your `.env` file created above:
-
-```
-ELASTICSEARCH_URL=<ES_URL>
-ELASTICSEARCH_API_KEY=<API_KEY>
-```
-
-**Elastic Cloud**
-
-1. Signup for a free 14 day trial with [Elastic Cloud](https://cloud.elastic.co/registration?onboarding_token=search&cta=cloud-registration&tech=trial&plcmt=article%20content&pg=langchain).
-2. Get the Elasticsearch URL, found under Applications of your deployment.
-3. Create an API key. See the [official elastic documentation](https://www.elastic.co/search-labs/tutorials/install-elasticsearch/elastic-cloud#creating-an-api-key) for more information.
-4. Copy the URL and API key to your `.env` file created above:
-
-```
-ELASTICSEARCH_URL=<ES_URL>
-ELASTICSEARCH_API_KEY=<API_KEY>
-```
-**Local Elasticsearch (Docker)**
-
-```
-docker run \
-  -p 127.0.0.1:9200:9200 \
-  -d \
-  --name elasticsearch \
-  -e ELASTIC_PASSWORD=changeme \
-  -e "discovery.type=single-node" \
-  -e "xpack.security.http.ssl.enabled=false" \
-  -e "xpack.license.self_generated.type=trial" \
-  docker.elastic.co/elasticsearch/elasticsearch:8.15.1
-```
-
-See the [official Elastic documentation](https://www.elastic.co/guide/en/elasticsearch/reference/current/run-elasticsearch-locally.html) for more information on running it locally.
-
-Then populate the following in your `.env` file:
-
-```
-# As both Elasticsearch and LangGraph Studio runs in Docker, we need to use host.docker.internal to access.
-
-ELASTICSEARCH_URL=http://host.docker.internal:9200
-ELASTICSEARCH_USER=elastic
-ELASTICSEARCH_PASSWORD=changeme
-```
-#### MongoDB Atlas
-
-MongoDB Atlas is a fully-managed cloud database that includes vector search capabilities for AI-powered applications.
-
-1. Create a free Atlas cluster:
-- Go to the [MongoDB Atlas website](https://www.mongodb.com/cloud/atlas/register) and sign up for a free account.
-- After logging in, create a free cluster by following the on-screen instructions.
-
-2. Create a vector search index
-- Follow the instructions at [the Mongo docs](https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-type/)
-- By default, we use the collection `langgraph_retrieval_agent.default` - create the index there
-- Add an indexed filter for path `user_id`
-- **IMPORTANT**: select Atlas Vector Search NOT Atlas Search when creating the index
-Your final JSON editor configuration should look something like the following:
-
-```json
-{
-  "fields": [
-    {
-      "numDimensions": 1536,
-      "path": "embedding",
-      "similarity": "cosine",
-      "type": "vector"
-    }
-  ]
-}
-```
-
-The exact numDimensions may differ if you select a different embedding model.
-
-2. Set up your environment:
-- In the Atlas dashboard, click on "Connect" for your cluster.
-- Choose "Connect your application" and copy the provided connection string.
-- Create a `.env` file in your project root if you haven't already.
-- Add your MongoDB Atlas connection string to the `.env` file:
-
-```
-MONGODB_URI="mongodb+srv://username:password@your-cluster-url.mongodb.net/?retryWrites=true&w=majority&appName=your-cluster-name"
-```
-
-Replace `username`, `password`, `your-cluster-url`, and `your-cluster-name` with your actual credentials and cluster information.
-#### Pinecone Serverless
-
-Pinecone is a managed, cloud-native vector database that provides long-term memory for high-performance AI applications.
-
-1. Sign up for a Pinecone account at [https://login.pinecone.io/login](https://login.pinecone.io/login) if you haven't already.
-
-2. After logging in, generate an API key from the Pinecone console.
-
-3. Create a serverless index:
-   - Choose a name for your index (e.g., "example-index")
-   - Set the dimension based on your embedding model (e.g., 1536 for OpenAI embeddings)
-   - Select "cosine" as the metric
-   - Choose "Serverless" as the index type
-   - Select your preferred cloud provider and region (e.g., AWS us-east-1)
-
-4. Once you have created your index and obtained your API key, add them to your `.env` file:
-
-```
-PINECONE_API_KEY=your-api-key
-PINECONE_INDEX_NAME=your-index-name
-```
-
-
-### Setup Model
-
-The defaults values for `response_model`, `query_model` are shown below:
-
-```yaml
-response_model: anthropic/claude-3-5-sonnet-20240620
-query_model: anthropic/claude-3-haiku-20240307
-```
-
-Follow the instructions below to get set up, or pick one of the additional options.
-
-#### Anthropic
-
-To use Anthropic's chat models:
-
-1. Sign up for an [Anthropic API key](https://console.anthropic.com/) if you haven't already.
-2. Once you have your API key, add it to your `.env` file:
-
-```
-ANTHROPIC_API_KEY=your-api-key
-```
-#### OpenAI
-
-To use OpenAI's chat models:
-
-1. Sign up for an [OpenAI API key](https://platform.openai.com/signup).
-2. Once you have your API key, add it to your `.env` file:
-```
-OPENAI_API_KEY=your-api-key
-```
-
-
-
-### Setup Embedding Model
-
-The defaults values for `embedding_model` are shown below:
-
-```yaml
-embedding_model: openai/text-embedding-3-small
-```
-
-Follow the instructions below to get set up, or pick one of the additional options.
-
-#### OpenAI
-
-To use OpenAI's embeddings:
-
-1. Sign up for an [OpenAI API key](https://platform.openai.com/signup).
-2. Once you have your API key, add it to your `.env` file:
-```
-OPENAI_API_KEY=your-api-key
-```
-
-#### Cohere
-
-To use Cohere's embeddings:
-
-1. Sign up for a [Cohere API key](https://dashboard.cohere.com/welcome/register).
-2. Once you have your API key, add it to your `.env` file:
+5. Index documents (optional, sample docs included):
 
 ```bash
-COHERE_API_KEY=your-api-key
+python -c "
+from langchain_chroma import Chroma
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_core.documents import Document
+import json
+
+embeddings = HuggingFaceEmbeddings(model_name='sentence-transformers/all-MiniLM-L6-v2')
+with open('src/sample_docs.json') as f:
+    docs = [Document(page_content=d['page_content'], metadata=d.get('metadata', {})) for d in json.load(f)]
+
+vstore = Chroma(collection_name='langchain_index', embedding_function=embeddings, persist_directory='./chroma_db')
+vstore.add_documents(docs)
+print(f'Indexed {len(docs)} documents')
+"
 ```
 
+6. Launch the application:
 
+```bash
+python app.py
+```
 
+Open http://127.0.0.1:7860 in your browser.
 
+## Project Structure
 
-<!--
-End setup instructions
--->
+```
+rag-research-agent/
+├── app.py                          # Main entry: Agent + Tools + Gradio UI
+├── src/
+│   ├── shared/
+│   │   ├── configuration.py        # Base configuration (embedding, retriever)
+│   │   ├── retrieval.py            # Vector store retriever factory
+│   │   ├── utils.py                # load_chat_model (HuggingFace support)
+│   │   └── state.py                # Shared state definitions
+│   ├── retrieval_graph/
+│   │   ├── configuration.py        # Retrieval graph config (model defaults)
+│   │   ├── graph.py                # Original retrieval pipeline graph
+│   │   ├── prompts.py              # Prompt templates
+│   │   ├── state.py                # Graph state definitions
+│   │   └── researcher_graph/       # Researcher subgraph
+│   └── index_graph/                # Document indexing graph
+│       └── graph.py
+├── chroma_db/                      # Local Chroma vector database (auto-created)
+├── static/                         # Static assets
+├── tests/                          # Test files
+├── .env.example                    # Environment variable template
+├── langgraph.json                  # LangGraph configuration
+├── pyproject.toml                  # Python project configuration
+├── Makefile                        # Build commands
+└── README.md                       # This file
+```
 
-## Using
+## Agent Tools
 
-Once you've set up your retriever and saved your model secrets, it's time to try it out! First, let's add some information to the index. Open studio, select the "indexer" graph from the dropdown in the top-left, and then add some content to chat over. You can just invoke it with an empty list (default) to index sample documents from LangChain and LangGraph documentation.
+### 1. search_knowledge_base
 
-You'll know that the indexing is complete when the indexer "delete"'s the content from its graph memory (since it's been persisted in your configured storage provider).
+搜尋本地 Chroma 向量資料庫，用於查找 LangChain/LangGraph 相關文件。
 
-Next, open the "retrieval_graph" using the dropdown in the top-left. Ask it questions about LangChain to confirm it can fetch the required information!
+```
+Input:  query (str) - 搜尋關鍵字
+Output: Top-4 相似文件，含來源與內容摘要
+Backend: Chroma + sentence-transformers/all-MiniLM-L6-v2
+```
 
-## How to customize
+### 2. web_search
 
-You can customize this retrieval agent template in several ways:
+網路搜尋，用於查找即時資訊、一般知識或知識庫缺乏的內容。
 
-1. **Change the retriever**: You can switch between different vector stores (Elasticsearch, MongoDB, Pinecone) by modifying the `retriever_provider` in the configuration. Each provider has its own setup instructions in the "Getting Started" section above.
+```
+Input:  query (str) - 搜尋關鍵字
+Output: Top-5 搜尋結果，含標題、摘要、URL
+Backend: DuckDuckGo HTML API（穩定、支援中文、不需 JS）
+Fallback: DuckDuckGo Python API (DDGS)
+```
 
-2. **Modify the embedding model**: You can change the embedding model used for document indexing and query embedding by updating the `embedding_model` in the configuration. Options include various OpenAI and Cohere models.
+### 3. browse_webpage
 
-3. **Adjust search parameters**: Fine-tune the retrieval process by modifying the `search_kwargs` in the configuration. This allows you to control aspects like the number of documents retrieved or similarity thresholds.
+讀取指定 URL 的網頁內容，用於在搜尋後深入閱讀特定頁面。
 
-4. **Customize the response generation**: You can modify the `response_system_prompt` to change how the agent formulates its responses. This allows you to adjust the agent's personality or add specific instructions for answer generation.
+```
+Input:  url (str) - 目標網頁 URL
+Output: 純文字內容（去除 script/style/nav，截斷至 3000 字元）
+Backend: requests + BeautifulSoup
+```
 
-5. **Modify prompts**: Update the prompts used for user query routing, research planning, query generation and more in `src/retrieval_graph/prompts.py` to better suit your specific use case or to improve the agent's performance. You can also modify these directly in LangGraph Studio. For example, you can:
+## Configuration
 
-  * Modify system prompt for creating research plan (`research_plan_system_prompt`)
-  * Modify system prompt for generating search queries based on the research plan (`generate_queries_system_prompt`)
+### Environment Variables
 
-6. **Change the language model**: Update the `response_model` in the configuration to use different language models for response generation. Options include various Claude models from Anthropic, as well as models from other providers like Fireworks AI.
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `HUGGINGFACEHUB_API_TOKEN` | HuggingFace API Token | Yes |
+| `CHROMA_PERSIST_DIR` | Chroma 資料庫路徑 | No (default: `./chroma_db`) |
 
-7. **Extend the graph**: You can add new nodes or modify existing ones in the `src/retrieval_graph/graph.py` file to introduce additional processing steps or decision points in the agent's workflow.
+### Model Configuration
 
-8. **Add tools**: Implement tools to expand the researcher agent's capabilities beyond simple retrieval generation.
+在 `src/shared/configuration.py` 中可調整預設模型：
 
-Remember to test your changes thoroughly to ensure they improve the agent's performance for your specific use case.
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `embedding_model` | `huggingface/sentence-transformers/all-MiniLM-L6-v2` | 文字嵌入模型 |
+| `retriever_provider` | `chroma` | 向量資料庫後端 |
+| `query_model` | `huggingface/Qwen/Qwen2.5-72B-Instruct` | 查詢生成 LLM |
+| `response_model` | `huggingface/Qwen/Qwen2.5-72B-Instruct` | 回應生成 LLM |
 
 ## Development
 
-While iterating on your graph, you can edit past state and rerun your app from past states to debug specific nodes. Local changes will be automatically applied via hot reload. Try adding an interrupt before the agent calls the researcher subgraph, updating the default system message in `src/retrieval_graph/prompts.py` to take on a persona, or adding additional nodes and edges!
+### Code Style
 
-Follow up requests will be appended to the same thread. You can create an entirely new thread, clearing previous history, using the `+` button in the top right.
+- Python: PEP 8, use `ruff` for linting
+- Type hints: Use `mypy` for type checking
 
-You can find the latest (under construction) docs on [LangGraph](https://github.com/langchain-ai/langgraph) here, including examples and other references. Using those guides can help you pick the right patterns to adapt here for your use case.
+```bash
+# Lint code
+ruff check src/
 
-LangGraph Studio also integrates with [LangSmith](https://smith.langchain.com/) for more in-depth tracing and collaboration with teammates.
+# Type check
+mypy src/
+```
 
-<!--
-Configuration auto-generated by `langgraph template lock`. DO NOT EDIT MANUALLY.
-{
-  "config_schemas": {
-    "indexer": {
-      "type": "object",
-      "properties": {
-        "embedding_model": {
-          "type": "string",
-          "default": "openai/text-embedding-3-small",
-          "description": "Name of the embedding model to use. Must be a valid embedding model name.",
-          "environment": [
-            {
-              "value": "cohere/embed-english-light-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-light-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-light-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-3-large",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-3-small",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-ada-002",
-              "variables": "OPENAI_API_KEY"
-            }
-          ]
-        },
-        "retriever_provider": {
-          "enum": [
-            "elastic-local",
-            "elastic",
-            "mongodb",
-            "pinecone"
-          ],
-          "default": "elastic-local",
-          "description": "The vector store provider to use for retrieval. Options are 'elastic', 'pinecone', or 'mongodb'.",
-          "environment": [
-            {
-              "value": "elastic",
-              "variables": [
-                "ELASTICSEARCH_URL",
-                "ELASTICSEARCH_API_KEY"
-              ]
-            },
-            {
-              "value": "elastic-local",
-              "variables": [
-                "ELASTICSEARCH_URL",
-                "ELASTICSEARCH_USER",
-                "ELASTICSEARCH_PASSWORD"
-              ]
-            },
-            {
-              "value": "mongodb",
-              "variables": [
-                "MONGODB_URI"
-              ]
-            },
-            {
-              "value": "pinecone",
-              "variables": [
-                "PINECONE_API_KEY",
-                "PINECONE_INDEX_NAME"
-              ]
-            }
-          ],
-          "type": "string"
-        }
-      }
-    },
-    "retrieval_graph": {
-      "type": "object",
-      "properties": {
-        "embedding_model": {
-          "type": "string",
-          "default": "openai/text-embedding-3-small",
-          "description": "Name of the embedding model to use. Must be a valid embedding model name.",
-          "environment": [
-            {
-              "value": "cohere/embed-english-light-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-light-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-english-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-light-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-v2.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "cohere/embed-multilingual-v3.0",
-              "variables": "COHERE_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-3-large",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-3-small",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/text-embedding-ada-002",
-              "variables": "OPENAI_API_KEY"
-            }
-          ]
-        },
-        "retriever_provider": {
-          "enum": [
-            "elastic-local",
-            "elastic",
-            "mongodb",
-            "pinecone"
-          ],
-          "default": "elastic-local",
-          "description": "The vector store provider to use for retrieval. Options are 'elastic', 'pinecone', or 'mongodb'.",
-          "environment": [
-            {
-              "value": "elastic",
-              "variables": [
-                "ELASTICSEARCH_URL",
-                "ELASTICSEARCH_API_KEY"
-              ]
-            },
-            {
-              "value": "elastic-local",
-              "variables": [
-                "ELASTICSEARCH_URL",
-                "ELASTICSEARCH_USER",
-                "ELASTICSEARCH_PASSWORD"
-              ]
-            },
-            {
-              "value": "mongodb",
-              "variables": [
-                "MONGODB_URI"
-              ]
-            },
-            {
-              "value": "pinecone",
-              "variables": [
-                "PINECONE_API_KEY",
-                "PINECONE_INDEX_NAME"
-              ]
-            }
-          ],
-          "type": "string"
-        },
-        "response_model": {
-          "type": "string",
-          "default": "anthropic/claude-3-5-sonnet-20240620",
-          "description": "The language model used for generating responses. Should be in the form: provider/model-name.",
-          "environment": [
-            {
-              "value": "anthropic/claude-1.2",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-2.0",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-2.1",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-5-sonnet-20240620",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-haiku-20240307",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-opus-20240229",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-sonnet-20240229",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-instant-1.2",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0125",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0301",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-1106",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-16k",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-16k-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0125-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0314",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-1106-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k-0314",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-turbo",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-turbo-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-vision-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4o",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4o-mini",
-              "variables": "OPENAI_API_KEY"
-            }
-          ]
-        },
-        "query_model": {
-          "type": "string",
-          "default": "anthropic/claude-3-haiku-20240307",
-          "description": "The language model used for processing and refining queries. Should be in the form: provider/model-name.",
-          "environment": [
-            {
-              "value": "anthropic/claude-1.2",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-2.0",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-2.1",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-5-sonnet-20240620",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-haiku-20240307",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-opus-20240229",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-3-sonnet-20240229",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "anthropic/claude-instant-1.2",
-              "variables": "ANTHROPIC_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0125",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0301",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-1106",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-16k",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-3.5-turbo-16k-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0125-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0314",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-1106-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k-0314",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-32k-0613",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-turbo",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-turbo-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4-vision-preview",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4o",
-              "variables": "OPENAI_API_KEY"
-            },
-            {
-              "value": "openai/gpt-4o-mini",
-              "variables": "OPENAI_API_KEY"
-            }
-          ]
-        }
-      }
-    }
-  }
-}
--->
+### Branch Naming
+
+- `feature/` - 新功能
+- `fix/` - Bug 修復
+- `docs/` - 文件更新
+- `refactor/` - 重構
+
+## Testing
+
+```bash
+# Run all tests
+pytest
+
+# With coverage
+pytest --cov=src --cov-report=html
+
+# Run specific test
+pytest tests/ -v
+```
+
+## Contributing
+
+歡迎提交 Pull Request。
+
+1. Fork 此專案
+2. 建立 feature branch (`git checkout -b feature/your-feature`)
+3. Commit 修改 (`git commit -m 'Add your feature'`)
+4. Push 到 branch (`git push origin feature/your-feature`)
+5. 發起 Pull Request
+
+### Pull Request Guidelines
+
+- 清楚描述修改內容
+- 確保所有測試通過
+- 遵循 code style guidelines
+- 更新相關文件
+
+## Roadmap
+
+- [ ] 支援更多 LLM 後端（Ollama 本地模型、Llama 3）
+- [ ] 新增更多知識庫文件來源（PDF、URL 批次匯入）
+- [ ] Agent 對話記憶持久化
+- [ ] 多 Agent 協作（Researcher + Summarizer + Reviewer）
+- [ ] Docker 部署支援
+- [ ] Web API 服務化（FastAPI）
+- [ ] 搜尋品質優化（SerpAPI / Tavily 整合）
+
+## FAQ
+
+**Q: 需要 GPU 嗎？**
+
+A: 不需要。LLM 使用 HuggingFace Inference API（雲端推理），Embedding 模型（all-MiniLM-L6-v2）很小，CPU 即可運行。
+
+**Q: HuggingFace Inference API 是免費的嗎？**
+
+A: 是的。HuggingFace 提供免費的 Inference API 額度，足夠個人使用與開發測試。只需註冊帳號並取得 API Token。
+
+**Q: 為什麼不用 Google 搜尋？**
+
+A: Google 會封鎖自動化搜尋請求（CAPTCHA / 異常流量偵測）。本專案使用 DuckDuckGo HTML 版本，穩定性高且完整支援中文搜尋。
+
+**Q: 可以更換為其他 LLM 嗎？**
+
+A: 可以。修改 `app.py` 中 `get_agent()` 的模型名稱即可。支援所有 HuggingFace 上的對話模型（如 `meta-llama/Llama-3.1-70B-Instruct`）。
+
+**Q: Chroma 資料庫可以匯入自己的文件嗎？**
+
+A: 可以。將文件轉為 LangChain `Document` 物件後，使用 `vstore.add_documents(docs)` 即可匯入。
+
+**Q: 回應速度慢怎麼辦？**
+
+A: HuggingFace Inference API 的回應時間取決於模型負載。Agent 可能需要多輪工具呼叫，每輪約 20-40 秒。可考慮更換為較小的模型以提升速度。
+
+## License
+
+MIT License. See [LICENSE](LICENSE) for details.
+
+## Acknowledgments
+
+- [LangChain](https://github.com/langchain-ai/langchain) - LLM application framework
+- [LangGraph](https://github.com/langchain-ai/langgraph) - Stateful agent framework
+- [langchain-ai/rag-research-agent-template](https://github.com/langchain-ai/rag-research-agent-template) - Original template
+- [Hugging Face](https://huggingface.co/) - Free LLM Inference API
+- [ChromaDB](https://www.trychroma.com/) - Local vector database
+- [Gradio](https://gradio.app/) - Web UI framework
+- [DuckDuckGo](https://duckduckgo.com/) - Privacy-first search engine
+
+## Contact
+
+- Issues: [GitHub Issues](https://github.com/cuper800/RAG-AGENT/issues)

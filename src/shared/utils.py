@@ -74,4 +74,17 @@ def load_chat_model(fully_specified_name: str) -> BaseChatModel:
     else:
         provider = ""
         model = fully_specified_name
+
+    if provider == "huggingface":
+        import os
+        from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+
+        llm = HuggingFaceEndpoint(
+            repo_id=model,
+            huggingfacehub_api_token=os.environ.get("HF_TOKEN") or os.environ.get("HUGGINGFACEHUB_API_TOKEN"),
+            task="text-generation",
+            max_new_tokens=2048,
+        )
+        return ChatHuggingFace(llm=llm, model_id=model)
+
     return init_chat_model(model, model_provider=provider)

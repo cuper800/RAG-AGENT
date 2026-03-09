@@ -162,3 +162,10 @@ cython_debug/
 #.idea/
 .DS_Store
 uv.lock
+
+# Project specific
+chroma_db/
+*.png
+!static/*.png
+test_search.py
+rag_research_graph.egg-info/
